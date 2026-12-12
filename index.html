@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Janmesh Desai — System Engineer focused on industrial data systems, Python, AI/ML and data science. Explore projects in RAG and industrial analytics.">
+  <meta name="theme-color" content="#101827">
+  <title>Janmesh Desai | AI/ML · Data Science · Industrial IoT</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--text:#edf3fc;--muted:#a9b8cc;--accent:#72d6c3;--line:#26364c}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    a{color:var(--accent);text-underline-offset:4px}
+    a:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:4px}
+    .wrap{width:min(1080px,calc(100% - 40px));margin:auto}
+    header{border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b1220ed;backdrop-filter:blur(12px);z-index:5}
+    nav{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:68px}
+    nav strong{letter-spacing:.03em}
+    nav ul{display:flex;gap:20px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+    nav a{text-decoration:none;color:var(--text);font-size:.94rem}
+    .hero{padding:92px 0 72px;max-width:850px}
+    .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+    h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1.05;letter-spacing:-.045em;margin:16px 0}
+    h2{font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.03em;margin:0 0 22px}
+    h3{margin:0 0 10px;font-size:1.2rem}
+    .lead{font-size:clamp(1.08rem,2.4vw,1.35rem);color:var(--muted);max-width:760px}
+    .actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+    .button{display:inline-block;padding:11px 17px;border:1px solid var(--accent);border-radius:9px;text-decoration:none;font-weight:650}
+    .button.primary{background:var(--accent);color:#07151a}
+    section{padding:54px 0;border-top:1px solid var(--line)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:23px;min-width:0}
+    .card p,.muted{color:var(--muted)}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+    .tag{font-size:.82rem;color:#d7e7f4;border:1px solid #3a4c63;border-radius:999px;padding:4px 10px}
+    .note{font-size:.9rem;color:var(--muted)}
+    footer{padding:30px 0 45px;color:var(--muted)}
+    @media(max-width:680px){nav{align-items:flex-start;padding:15px 0;flex-direction:column}nav ul{gap:12px}.hero{padding:65px 0 50px}.grid{grid-template-columns:1fr}section{padding:42px 0}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  </style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Main navigation">
+    <strong>Janmesh Desai</strong>
+    <ul>
+      <li><a href="#work">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <div class="wrap">
+    <section class="hero" aria-labelledby="intro-title" style="border:0">
+      <p class="eyebrow">AI/ML · Data Science · Industrial IoT</p>
+      <h1 id="intro-title">Turning industrial data into useful intelligence.</h1>
+      <p class="lead">I’m Janmesh Desai, a System Engineer working across industrial data systems and Python-based analytics. I’m building practical projects that connect data engineering, machine learning and retrieval-augmented generation.</p>
+      <div class="actions">
+        <a class="button primary" href="#work">Explore projects</a>
+        <a class="button" href="https://github.com/Janmesh1412" target="_blank" rel="noopener noreferrer">GitHub profile</a>
+      </div>
+    </section>
+
+    <section id="work" aria-labelledby="work-title">
+      <p class="eyebrow">Selected work</p>
+      <h2 id="work-title">Projects</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>RAG Knowledge Assistant</h3>
+          <p>A Streamlit prototype that accepts text and Markdown documents, ranks relevant passages with TF-IDF cosine similarity, and can optionally generate answers through the OpenAI API with passage references.</p>
+          <p class="note">Current implementation uses lexical retrieval, not vector embeddings. Model-provided citations are not independently verified.</p>
+          <div class="tags"><span class="tag">Python</span><span class="tag">Streamlit</span><span class="tag">RAG</span><span class="tag">TF-IDF</span><span class="tag">OpenAI API</span></div>
+          <p><a href="https://github.com/Janmesh1412/EdTech-Collaborative-Learning-Platform/tree/main/ai-knowledge-assistant">View source and run instructions</a></p>
+        </article>
+        <article class="card">
+          <h3>Collaborative Learning Platform</h3>
+          <p>A web application project with a multi-page interface and a dedicated AI knowledge-assistant module. The repository contains the application source and supporting assets.</p>
+          <div class="tags"><span class="tag">Web development</span><span class="tag">JavaScript</span><span class="tag">AI prototype</span></div>
+          <p><a href="https://github.com/Janmesh1412/EdTech-Collaborative-Learning-Platform">View repository</a></p>
+        </article>
+        <article class="card">
+          <h3>Industrial IoT &amp; Analytics</h3>
+          <p>Professional focus: industrial data systems, asset context, dashboards, Python integrations and time-series analysis. Public examples should use synthetic data and sanitized architecture diagrams only.</p>
+          <p class="note">No customer data, production endpoints, tag names or internal screenshots are published here.</p>
+          <div class="tags"><span class="tag">Industrial data</span><span class="tag">Python</span><span class="tag">Time series</span><span class="tag">PI ecosystem</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="experience" aria-labelledby="experience-title">
+      <p class="eyebrow">Professional background</p>
+      <h2 id="experience-title">Experience</h2>
+      <article class="card">
+        <h3>System Engineer · CereBulb</h3>
+        <p class="muted">Work across industrial data infrastructure and analytics, including AVEVA PI System components, asset frameworks, visualization, Web API integrations and Python-based data workflows.</p>
+        <p class="note">Descriptions are intentionally high-level to protect employer and client information.</p>
+      </article>
+    </section>
+
+    <section id="skills" aria-labelledby="skills-title">
+      <p class="eyebrow">Technical toolkit</p>
+      <h2 id="skills-title">Skills &amp; tools</h2>
+      <div class="card">
+        <div class="tags">
+          <span class="tag">Python</span><span class="tag">Pandas</span><span class="tag">NumPy</span><span class="tag">scikit-learn</span><span class="tag">SQL</span><span class="tag">Matplotlib</span><span class="tag">Flask</span><span class="tag">REST APIs</span><span class="tag">Docker</span><span class="tag">AVEVA PI System</span><span class="tag">PI AF</span><span class="tag">PI Vision</span><span class="tag">PI Web API</span>
+        </div>
+        <p class="note">Skills are listed as areas of hands-on use; individual project repositories should demonstrate methods, tests and reproducible results.</p>
+      </div>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-title">
+      <p class="eyebrow">Connect</p>
+      <h2 id="contact-title">Let’s talk about data and engineering.</h2>
+      <p class="muted">For project details and current code, use the public GitHub profile. Add a verified professional email and LinkedIn URL here before sharing this portfolio widely.</p>
+      <a class="button" href="https://github.com/Janmesh1412" target="_blank" rel="noopener noreferrer">GitHub · Janmesh1412</a>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">© <span id="year">2026</span> Janmesh Desai · Built with semantic HTML, CSS and responsive layouts.</div></footer>
+</body>
+</html>
