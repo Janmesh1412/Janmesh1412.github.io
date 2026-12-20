@@ -44,7 +44,9 @@ with tabs[0]:
         with st.form("book_form"):
             patient=st.text_input("Demo patient label",placeholder="Demo Patient 04")
             col1,col2=st.columns(2)
-            start=col1.datetime_input("Appointment date and time",value=datetime.now()+timedelta(days=1))
+            start_date=col1.date_input("Appointment date",value=(datetime.now()+timedelta(days=1)).date())
+            start_time=col1.time_input("Appointment time",value=(datetime.now()+timedelta(days=1)).replace(minute=0,second=0,microsecond=0).time())
+            start=datetime.combine(start_date,start_time)
             duration=col2.selectbox("Duration (minutes)",[20,30,45,60,90,120],index=2)
             service=st.selectbox("Appointment type",["Consultation","Cleaning","Follow-up","Orthodontic review","Restoration","Other"])
             d=st.selectbox("Dentist",dentists,format_func=lambda x:x["name"])
@@ -71,7 +73,9 @@ with tabs[1]:
     with st.form("task_form"):
         title=st.text_input("Task",placeholder="Prepare room for next appointment")
         owner=st.selectbox("Assign to",staff,format_func=lambda x:f"{x['name']} · {x['role']}")
-        due=st.datetime_input("Due time",value=datetime.now()+timedelta(hours=1))
+        due_date=st.date_input("Task due date",value=(datetime.now()+timedelta(hours=1)).date())
+        due_time=st.time_input("Task due time",value=(datetime.now()+timedelta(hours=1)).replace(second=0,microsecond=0).time())
+        due=datetime.combine(due_date,due_time)
         priority=st.selectbox("Priority",["Low","Normal","High"])
         if st.form_submit_button("Assign task"):
             if title.strip():
