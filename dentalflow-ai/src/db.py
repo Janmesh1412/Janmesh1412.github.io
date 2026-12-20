@@ -46,6 +46,11 @@ def init_db():
           idempotency_key TEXT, sent_at TEXT, provider_ref TEXT,
           delivery_error TEXT,
           FOREIGN KEY(appointment_id) REFERENCES appointments(id));
+        CREATE TABLE IF NOT EXISTS consent_events(
+          id INTEGER PRIMARY KEY, appointment_id INTEGER NOT NULL,
+          channel TEXT NOT NULL, granted INTEGER NOT NULL,
+          source TEXT NOT NULL, recorded_at TEXT NOT NULL,
+          FOREIGN KEY(appointment_id) REFERENCES appointments(id));
         """)
         # Forward-only, idempotent migration for databases created by earlier MVPs.
         def ensure_column(table, name, declaration):
@@ -95,3 +100,9 @@ def execute(query, params=()):
     with connect() as c:
         cur=c.execute(query,params)
         return cur.lastrowid
+
+def claim_notification(notification_id):
+    """Atomically claim a queued notification so two UI sessions cannot send it."""
+    with connect() as c:
+        cur=c.execute("UPDATE notifications SET status='Sending' WHERE id=? AND status IN ('Queued','Failed')",(notification_id,))
+        return cur.rowcount == 1
