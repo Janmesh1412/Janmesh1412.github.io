@@ -42,12 +42,17 @@ def create_appointment(patient_label, starts_at, duration_min, service, dentist_
             old_end=old+timedelta(minutes=item["duration_min"])
             if start < old_end and old < end:
                 raise ValueError(f"{label} has an overlapping appointment.")
-    return execute("""INSERT INTO appointments(patient_label,starts_at,duration_min,service,dentist_id,assistant_id,status,created_at,
+    appointment_id=execute("""INSERT INTO appointments(patient_label,starts_at,duration_min,service,dentist_id,assistant_id,status,created_at,
       phone,email,consent_whatsapp,consent_sms,consent_email)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
       (patient_label.strip(),start.isoformat(timespec="minutes"),duration_min,service,dentist_id or None,
        assistant_id or None,"Booked",datetime.now().isoformat(timespec="minutes"),phone.strip(),email.strip(),
        int(consent_whatsapp),int(consent_sms),int(consent_email)))
+    for channel, granted in (("WhatsApp",consent_whatsapp),("SMS",consent_sms),("Email",consent_email)):
+        if granted:
+            execute("INSERT INTO consent_events(appointment_id,channel,granted,source,recorded_at) VALUES(?,?,?,?,?)",
+                    (appointment_id,channel,1,"clinic staff booking form",datetime.now().isoformat(timespec="seconds")))
+    return appointment_id
 
 def update_contact_preferences(appointment_id, phone, email, whatsapp, sms, email_consent):
     if whatsapp and not phone.strip():
@@ -56,8 +61,18 @@ def update_contact_preferences(appointment_id, phone, email, whatsapp, sms, emai
         raise ValueError("A phone number is required for SMS consent.")
     if email_consent and not email.strip():
         raise ValueError("An email address is required for email consent.")
+    previous=rows("SELECT consent_whatsapp,consent_sms,consent_email FROM appointments WHERE id=?",(appointment_id,))
+    if not previous:
+        raise ValueError("Appointment not found.")
+    old=previous[0]
+    new_values={"WhatsApp":int(whatsapp),"SMS":int(sms),"Email":int(email_consent)}
+    old_values={"WhatsApp":old["consent_whatsapp"],"SMS":old["consent_sms"],"Email":old["consent_email"]}
     execute("""UPDATE appointments SET phone=?,email=?,consent_whatsapp=?,consent_sms=?,consent_email=?
       WHERE id=?""",(phone.strip(),email.strip(),int(whatsapp),int(sms),int(email_consent),appointment_id))
+    for channel, granted in new_values.items():
+        if int(old_values[channel]) != granted:
+            execute("INSERT INTO consent_events(appointment_id,channel,granted,source,recorded_at) VALUES(?,?,?,?,?)",
+                    (appointment_id,channel,granted,"clinic staff preference update",datetime.now().isoformat(timespec="seconds")))
 
 def update_appointment_status(appointment_id,status):
     if status not in {"Booked","Confirmed","Arrived","In treatment","Completed","Cancelled","No-show"}:
