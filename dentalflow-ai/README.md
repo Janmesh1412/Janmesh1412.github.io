@@ -6,6 +6,10 @@ DentalFlow AI is a portfolio-grade dental clinic operations prototype. It combin
 > **Demo / pre-production:** Synthetic records only. Do not enter real patient data until a proper security and privacy review is completed. Live messaging is disabled by default. This is not an EHR, medical device, diagnostic system or substitute for clinical judgement.
 
 ## Current capabilities
+- Text-based patient profiles with searchable names, phone numbers and email addresses.
+- Longitudinal visit records: patient-reported complaint, dentist observations, treatment, medication notes, follow-up and dentist notes.
+- Patient timeline and keyword search across profile and visit-history text.
+- Structured history overview showing visit count, latest visit, recorded treatments and entries with follow-up notes. This is a deterministic summary, not an AI diagnosis or treatment recommendation.
 - Appointment booking, status tracking and dentist/assistant overlap checks.
 - Per-appointment contact details and separate WhatsApp, SMS and email consent flags.
 - Consent-eligible reminder queue with per-channel idempotency keys.
@@ -16,6 +20,9 @@ DentalFlow AI is a portfolio-grade dental clinic operations prototype. It combin
 - Patient ETA / arrival coordination (manual or voluntarily supplied; no background location tracking).
 - RAG assistant over clinic operations SOPs, with TF-IDF retrieval and optional OpenAI answer generation.
 - SQLite persistence, CSV exports and automated tests.
+
+## Patient history (Version 3)
+The Patient history tab lets clinic staff create a patient profile, save text-based visit notes and search across patient details and visit fields. Each visit remains a separate dated record so the clinic can review the longitudinal timeline. The overview is deterministic and displays the saved facts; it does not infer a diagnosis or recommend treatment. Patient history data is not sent to an external LLM in this version.
 
 ## Architecture
 ```text
@@ -73,7 +80,7 @@ pytest -q
 ```
 
 ## Privacy, security and clinical governance
-- Use synthetic records only in this portfolio version.
+- Use synthetic records only in this portfolio version. Patient history includes sensitive health information and must not be used with real patients until authentication, role-based permissions, audit logging, encryption, backup/recovery, retention/deletion controls and applicable privacy/legal review are implemented.
 - Capture and retain consent evidence, timestamps, source and withdrawal history before production deployment; the current prototype stores only channel-level consent flags and is not a complete consent ledger.
 - Respect opt-outs and applicable messaging laws and provider policies.
 - Avoid putting diagnosis, treatment or other sensitive clinical details in reminder messages.
