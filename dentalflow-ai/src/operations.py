@@ -27,7 +27,7 @@ def create_appointment(patient_label, starts_at, duration_min, service, dentist_
     if duration_min < 10 or duration_min > 240:
         raise ValueError("Duration must be between 10 and 240 minutes.")
     end=start+timedelta(minutes=duration_min)
-    if (consent_whatsapp or consent_sms) and not re.fullmatch(r"\\+[1-9]\\d{7,14}",phone.strip()):
+    if (consent_whatsapp or consent_sms) and not re.fullmatch(r"\+[1-9]\d{7,14}",phone.strip()):
         raise ValueError("WhatsApp/SMS destinations must use E.164 format, e.g. +919876543210.")
     if consent_email and not email.strip():
         raise ValueError("An email address is required for email consent.")
