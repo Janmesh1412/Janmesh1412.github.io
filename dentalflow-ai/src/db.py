@@ -25,6 +25,10 @@ def init_db():
           duration_min INTEGER NOT NULL, service TEXT NOT NULL, dentist_id INTEGER,
           assistant_id INTEGER, status TEXT NOT NULL DEFAULT 'Booked',
           arrival_eta TEXT, arrival_status TEXT NOT NULL DEFAULT 'Not shared',
+          phone TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '',
+          consent_whatsapp INTEGER NOT NULL DEFAULT 0,
+          consent_sms INTEGER NOT NULL DEFAULT 0,
+          consent_email INTEGER NOT NULL DEFAULT 0,
           notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
           FOREIGN KEY(dentist_id) REFERENCES staff(id),
           FOREIGN KEY(assistant_id) REFERENCES staff(id));
@@ -38,9 +42,29 @@ def init_db():
           id INTEGER PRIMARY KEY, appointment_id INTEGER, channel TEXT NOT NULL,
           recipient_label TEXT NOT NULL, message TEXT NOT NULL,
           due_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Queued',
-          created_at TEXT NOT NULL,
+          created_at TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '',
+          idempotency_key TEXT, sent_at TEXT, provider_ref TEXT,
+          delivery_error TEXT,
           FOREIGN KEY(appointment_id) REFERENCES appointments(id));
         """)
+        # Forward-only, idempotent migration for databases created by earlier MVPs.
+        def ensure_column(table, name, declaration):
+            existing={row[1] for row in c.execute("PRAGMA table_info(" + table + ")").fetchall()}
+            if name not in existing:
+                c.execute("ALTER TABLE " + table + " ADD COLUMN " + name + " " + declaration)
+        for name, declaration in [
+            ("phone", "TEXT NOT NULL DEFAULT ''"), ("email", "TEXT NOT NULL DEFAULT ''"),
+            ("consent_whatsapp", "INTEGER NOT NULL DEFAULT 0"),
+            ("consent_sms", "INTEGER NOT NULL DEFAULT 0"),
+            ("consent_email", "INTEGER NOT NULL DEFAULT 0"),
+        ]:
+            ensure_column("appointments", name, declaration)
+        for name, declaration in [
+            ("recipient", "TEXT NOT NULL DEFAULT ''"), ("idempotency_key", "TEXT"),
+            ("sent_at", "TEXT"), ("provider_ref", "TEXT"), ("delivery_error", "TEXT"),
+        ]:
+            ensure_column("notifications", name, declaration)
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_notifications_idempotency ON notifications(idempotency_key) WHERE idempotency_key IS NOT NULL")
         count = c.execute("SELECT COUNT(*) FROM staff").fetchone()[0]
         if count == 0:
             c.executemany("INSERT INTO staff(name,role,specialty) VALUES(?,?,?)", [
