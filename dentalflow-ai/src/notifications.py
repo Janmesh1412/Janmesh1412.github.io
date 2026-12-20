@@ -7,9 +7,8 @@ from __future__ import annotations
 import os
 import smtplib
 from email.message import EmailMessage
-from urllib.parse import quote
 import requests
-from .db import rows, execute
+from .db import rows, execute, claim_notification
 
 CHANNEL_FIELDS = {
     "WhatsApp": ("phone", "consent_whatsapp"),
@@ -75,6 +74,8 @@ def send_notification(notification_id: int) -> dict:
     recipient=n[field]
     if not n[consent_field] or not recipient:
         raise PermissionError("Missing destination or active channel consent.")
+    if not claim_notification(notification_id):
+        raise RuntimeError("Notification is already being sent or is no longer queued.")
     try:
         if n["channel"]=="WhatsApp":
             provider_ref=_send_whatsapp(recipient,n["message"])
