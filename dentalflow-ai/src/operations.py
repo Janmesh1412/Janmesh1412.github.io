@@ -1,5 +1,6 @@
 from __future__ import annotations
 from datetime import datetime, timedelta
+import re
 from .db import rows, execute
 
 CHANNELS = {
@@ -26,10 +27,8 @@ def create_appointment(patient_label, starts_at, duration_min, service, dentist_
     if duration_min < 10 or duration_min > 240:
         raise ValueError("Duration must be between 10 and 240 minutes.")
     end=start+timedelta(minutes=duration_min)
-    if consent_whatsapp and not phone.strip():
-        raise ValueError("A phone number is required for WhatsApp consent.")
-    if consent_sms and not phone.strip():
-        raise ValueError("A phone number is required for SMS consent.")
+    if (consent_whatsapp or consent_sms) and not re.fullmatch(r"\\+[1-9]\\d{7,14}",phone.strip()):
+        raise ValueError("WhatsApp/SMS destinations must use E.164 format, e.g. +919876543210.")
     if consent_email and not email.strip():
         raise ValueError("An email address is required for email consent.")
     for staff_id, label in ((dentist_id,"Dentist"),(assistant_id,"Assistant")):
@@ -55,10 +54,8 @@ def create_appointment(patient_label, starts_at, duration_min, service, dentist_
     return appointment_id
 
 def update_contact_preferences(appointment_id, phone, email, whatsapp, sms, email_consent):
-    if whatsapp and not phone.strip():
-        raise ValueError("A phone number is required for WhatsApp consent.")
-    if sms and not phone.strip():
-        raise ValueError("A phone number is required for SMS consent.")
+    if (whatsapp or sms) and not re.fullmatch(r"\\+[1-9]\\d{7,14}",phone.strip()):
+        raise ValueError("WhatsApp/SMS destinations must use E.164 format, e.g. +919876543210.")
     if email_consent and not email.strip():
         raise ValueError("An email address is required for email consent.")
     previous=rows("SELECT consent_whatsapp,consent_sms,consent_email FROM appointments WHERE id=?",(appointment_id,))
