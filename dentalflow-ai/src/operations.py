@@ -54,7 +54,7 @@ def create_appointment(patient_label, starts_at, duration_min, service, dentist_
     return appointment_id
 
 def update_contact_preferences(appointment_id, phone, email, whatsapp, sms, email_consent):
-    if (whatsapp or sms) and not re.fullmatch(r"\\+[1-9]\\d{7,14}",phone.strip()):
+    if (whatsapp or sms) and not re.fullmatch(r"\+[1-9]\d{7,14}",phone.strip()):
         raise ValueError("WhatsApp/SMS destinations must use E.164 format, e.g. +919876543210.")
     if email_consent and not email.strip():
         raise ValueError("An email address is required for email consent.")
