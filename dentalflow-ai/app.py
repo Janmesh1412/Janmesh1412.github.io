@@ -9,6 +9,7 @@ from src.operations import (list_staff,list_appointments,create_appointment,upda
     update_arrival,create_task,queue_reminders,update_contact_preferences)
 from src.notifications import delivery_enabled,send_notification
 from src.rag import ClinicRetriever,answer_question
+from src.patient_history import create_patient, list_patients, save_visit, patient_history, build_history_summary, search_patient_history
 
 load_dotenv()
 init_db()
@@ -33,7 +34,7 @@ m2.metric("Upcoming / active",len(active))
 m3.metric("Open tasks",sum(t["status"]=="Open" for t in tasks))
 m4.metric("Queued reminders",sum(n["status"]=="Queued" for n in notifs))
 
-tabs=st.tabs(["Appointments","Team & tasks","Arrival coordination","RAG clinic assistant","Alerts & reports"])
+tabs=st.tabs(["Appointments","Team & tasks","Arrival coordination","RAG clinic assistant","Alerts & reports","Patient history"])
 
 with tabs[0]:
     st.subheader("Appointment schedule")
@@ -186,3 +187,74 @@ with tabs[4]:
     report=pd.DataFrame(appointments)
     if not report.empty:
         st.download_button("Export appointment report",report.to_csv(index=False),"dentalflow_appointments.csv","text/csv")
+
+
+with tabs[5]:
+    st.subheader("Patient records & visit history")
+    st.caption("Text-based longitudinal records for one clinic. Use synthetic data in this demo; production use requires authentication, access controls, encryption and privacy review.")
+    left,right=st.columns(2)
+    with left:
+        with st.expander("Register a patient",expanded=False):
+            with st.form("patient_register_form"):
+                pname=st.text_input("Full name")
+                pphone=st.text_input("Phone number")
+                pemail=st.text_input("Email")
+                pdob=st.text_input("Date of birth (YYYY-MM-DD, optional)")
+                pnotes=st.text_area("Administrative notes (avoid unnecessary sensitive details)")
+                if st.form_submit_button("Save patient"):
+                    try:
+                        create_patient(pname,pphone,pemail,pdob,pnotes)
+                        st.success("Patient profile saved."); st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
+    patients=list_patients()
+    with right:
+        st.metric("Registered patients",len(patients))
+        st.metric("Recorded visits",len(rows("SELECT id FROM patient_visits")))
+    st.markdown("#### Add a visit record")
+    if patients:
+        selected=st.selectbox("Patient",patients,format_func=lambda p:f"{p['name']} · #{p['id']}",key="history_patient")
+        with st.form("patient_visit_form"):
+            vdate=st.date_input("Visit date",value=datetime.now().date())
+            complaint=st.text_area("Patient-reported complaint / reason for visit")
+            observations=st.text_area("Dentist observations")
+            treatment=st.text_area("Treatment performed / procedure")
+            medications=st.text_area("Medication or prescription notes")
+            followup=st.text_area("Follow-up plan / pending item")
+            dentist_notes=st.text_area("Additional clinical notes")
+            if st.form_submit_button("Save visit record",type="primary"):
+                try:
+                    save_visit(selected["id"],vdate.isoformat(),complaint,observations,treatment,medications,followup,dentist_notes)
+                    st.success("Visit record saved to patient history."); st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+        st.markdown("#### Patient timeline")
+        summary=build_history_summary(selected["id"])
+        st.write(f"**{summary['patient']['name']}** · {summary['patient'].get('phone') or 'No phone recorded'}")
+        a,b,c1=st.columns(3)
+        a.metric("Visits",summary["visit_count"])
+        b.metric("Latest visit",summary["latest_visit"] or "No visits")
+        c1.metric("Treatments recorded",len(summary["treatments"]))
+        if summary["follow_ups"]:
+            st.warning(f"{len(summary['follow_ups'])} visit record(s) contain follow-up notes. Review the original entries.")
+        if summary["visits"]:
+            for visit in summary["visits"]:
+                with st.expander(f"{visit['visit_date']} · {visit['treatment'] or visit['complaint'] or 'Visit record'}",expanded=False):
+                    for label,key in [("Complaint","complaint"),("Observations","observations"),("Treatment","treatment"),("Medication notes","medications"),("Follow-up","follow_up"),("Dentist notes","dentist_notes")]:
+                        if visit[key]:
+                            st.markdown(f"**{label}**")
+                            st.write(visit[key])
+        else:
+            st.info("No visit history has been recorded for this patient.")
+    else:
+        st.info("Register a patient to start creating visit records.")
+    st.divider()
+    st.markdown("#### Search patient records")
+    search_term=st.text_input("Search name, phone, complaint, observation, treatment, medication or follow-up",key="patient_history_search")
+    if search_term.strip():
+        matches=search_patient_history(search_term)
+        if matches:
+            st.dataframe(pd.DataFrame(matches),use_container_width=True,hide_index=True)
+            st.caption("Search results show matching text from saved records. Open the patient timeline above to review the full visit context.")
+        else:
+            st.info("No matching patient or visit records found.")
