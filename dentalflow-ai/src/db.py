@@ -17,6 +17,20 @@ def connect():
 def init_db():
     with connect() as c:
         c.executescript("""
+        CREATE TABLE IF NOT EXISTS patients(
+          id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+          email TEXT NOT NULL DEFAULT '', date_of_birth TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS ix_patients_name ON patients(name);
+        CREATE INDEX IF NOT EXISTS ix_patients_phone ON patients(phone);
+        CREATE TABLE IF NOT EXISTS patient_visits(
+          id INTEGER PRIMARY KEY, patient_id INTEGER NOT NULL, visit_date TEXT NOT NULL,
+          complaint TEXT NOT NULL DEFAULT '', observations TEXT NOT NULL DEFAULT '',
+          treatment TEXT NOT NULL DEFAULT '', medications TEXT NOT NULL DEFAULT '',
+          follow_up TEXT NOT NULL DEFAULT '', dentist_notes TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY(patient_id) REFERENCES patients(id) ON DELETE CASCADE);
+        CREATE INDEX IF NOT EXISTS ix_patient_visits_patient_date ON patient_visits(patient_id,visit_date);
         CREATE TABLE IF NOT EXISTS staff(
           id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL,
           specialty TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
