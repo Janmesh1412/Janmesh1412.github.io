@@ -6,7 +6,8 @@ import streamlit as st
 from dotenv import load_dotenv
 from src.db import init_db, rows
 from src.operations import (list_staff,list_appointments,create_appointment,update_appointment_status,
-    update_arrival,create_task,queue_reminders)
+    update_arrival,create_task,queue_reminders,update_contact_preferences)
+from src.notifications import delivery_enabled,send_notification
 from src.rag import ClinicRetriever,answer_question
 
 load_dotenv()
@@ -42,7 +43,14 @@ with tabs[0]:
     with st.expander("Book an appointment",expanded=True):
         dentists=list_staff("Dentist"); assistants=list_staff("Assistant")
         with st.form("book_form"):
-            patient=st.text_input("Demo patient label",placeholder="Demo Patient 04")
+            patient=st.text_input("Patient label",placeholder="Demo Patient 04")
+            phone=st.text_input("Phone number (E.164 format)",placeholder="+919876543210")
+            email=st.text_input("Email address",placeholder="patient@example.com")
+            st.caption("Record channel consent only when the patient has explicitly agreed through your clinic-approved process.")
+            cc1,cc2,cc3=st.columns(3)
+            consent_whatsapp=cc1.checkbox("WhatsApp consent")
+            consent_sms=cc2.checkbox("SMS consent")
+            consent_email=cc3.checkbox("Email consent")
             col1,col2=st.columns(2)
             start_date=col1.date_input("Appointment date",value=(datetime.now()+timedelta(days=1)).date())
             start_time=col1.time_input("Appointment time",value=(datetime.now()+timedelta(days=1)).replace(minute=0,second=0,microsecond=0).time())
@@ -54,11 +62,32 @@ with tabs[0]:
             submitted=st.form_submit_button("Create booking",type="primary")
             if submitted:
                 try:
-                    create_appointment(patient,start.isoformat(timespec="minutes"),duration,service,d["id"],a["id"])
+                    create_appointment(patient,start.isoformat(timespec="minutes"),duration,service,d["id"],a["id"],
+                      phone,email,consent_whatsapp,consent_sms,consent_email)
                     st.success("Appointment created.")
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
+    st.markdown("**Contact details and communication consent**")
+    if appointments:
+        contact_appt=st.selectbox("Appointment contact record",appointments,key="contact_appt",
+          format_func=lambda x:f"#{x['id']} · {x['patient_label']} · {x['starts_at']}")
+        with st.form("contact_preferences_form"):
+            p=st.text_input("Phone number",value=contact_appt.get("phone") or "")
+            e=st.text_input("Email address",value=contact_appt.get("email") or "")
+            w=st.checkbox("WhatsApp consent active",value=bool(contact_appt.get("consent_whatsapp")))
+            s=st.checkbox("SMS consent active",value=bool(contact_appt.get("consent_sms")))
+            em=st.checkbox("Email consent active",value=bool(contact_appt.get("consent_email")))
+            if st.form_submit_button("Save contact preferences"):
+                try:
+                    update_contact_preferences(contact_appt["id"],p,e,w,s,em)
+                    st.success("Contact preferences updated."); st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+        consent_history=rows("SELECT channel,granted,source,recorded_at FROM consent_events WHERE appointment_id=? ORDER BY id DESC",(contact_appt["id"],))
+        if consent_history:
+            st.caption("Communication consent history")
+            st.dataframe(pd.DataFrame(consent_history),use_container_width=True,hide_index=True)
     st.markdown("**Update appointment status**")
     if appointments:
         selected=st.selectbox("Appointment",appointments,format_func=lambda x:f"#{x['id']} · {x['patient_label']} · {x['starts_at']}")
@@ -130,15 +159,30 @@ with tabs[4]:
     st.subheader("Reminder queue and operational reports")
     horizon=st.selectbox("Reminder horizon",["Next 24 hours","Next 48 hours","Next 7 days"])
     hours={"Next 24 hours":24,"Next 48 hours":48,"Next 7 days":168}[horizon]
-    if st.button("Generate due reminders",type="primary"):
-        count=queue_reminders(hours)
-        st.success(f"Created {count} demo reminder(s) in the outbox.")
+    selected_channels=st.multiselect("Channels to queue",["WhatsApp","SMS","Email"],default=["WhatsApp","SMS","Email"])
+    st.caption("Only appointments with an available destination and active consent for the selected channel are queued.")
+    if st.button("Generate consent-eligible reminders",type="primary"):
+        count=queue_reminders(hours,selected_channels)
+        st.success(f"Created {count} notification(s). Duplicate reminders are prevented.")
         st.rerun()
-    st.info("Demo mode: reminders are queued locally only. No SMS, WhatsApp, email or phone calls are sent.")
+    if delivery_enabled():
+        st.warning("Live provider delivery is enabled. Confirm provider credentials, consent records and recipient numbers before sending.")
+    else:
+        st.info("Safe mode: live delivery is disabled. Notifications can be queued and inspected, but no messages are sent.")
     current=rows("SELECT * FROM notifications ORDER BY id DESC")
     if current:
         st.dataframe(pd.DataFrame(current),use_container_width=True,hide_index=True)
-        st.download_button("Export reminder log",pd.DataFrame(current).to_csv(index=False),"dentalflow_reminders.csv","text/csv")
+        st.download_button("Export notification log",pd.DataFrame(current).to_csv(index=False),"dentalflow_notifications.csv","text/csv")
+        queued=[n for n in current if n["status"] in {"Queued","Failed"}]
+        if queued and delivery_enabled():
+            send_id=st.selectbox("Notification to send",queued,format_func=lambda n:f"#{n['id']} · {n['channel']} · {n['recipient_label']} · {n['status']}")
+            if st.button("Send selected notification"):
+                try:
+                    result=send_notification(send_id["id"])
+                    st.success(f"Provider accepted message: {result['status']}")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Delivery failed: {exc}")
     report=pd.DataFrame(appointments)
     if not report.empty:
         st.download_button("Export appointment report",report.to_csv(index=False),"dentalflow_appointments.csv","text/csv")
