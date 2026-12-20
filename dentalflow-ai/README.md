@@ -1,26 +1,40 @@
 # DentalFlow AI
-## AI-assisted dental clinic operations and patient communication
+## Single-clinic operations and consent-gated patient messaging
 
-DentalFlow AI is a portfolio-grade clinic operations prototype. It combines appointment and staff scheduling, treatment-workflow tracking, patient communication reminders, a RAG knowledge assistant, and a simple travel/arrival coordination board.
+DentalFlow AI is a portfolio-grade dental clinic operations prototype. It combines appointment and staff scheduling, task workflows, a clinic SOP RAG assistant, patient arrival coordination, and configurable WhatsApp, SMS and email notification adapters.
 
-> Demo only: all included records are synthetic. Do not enter real patient information, clinical images, medical histories, insurance details, or confidential clinic data. This prototype is not an electronic health record, medical device, diagnostic system, or substitute for clinical judgement.
+> **Demo / pre-production:** Synthetic records only. Do not enter real patient data until a proper security and privacy review is completed. Live messaging is disabled by default. This is not an EHR, medical device, diagnostic system or substitute for clinical judgement.
 
-## Features
-- Appointment booking, rescheduling, cancellation and status tracking.
-- Assign dentists and assistants, with basic staff availability checks.
-- Daily operations dashboard and treatment-task board.
-- Due/overdue reminder queue with a notification outbox (demo mode; no messages are sent externally).
-- RAG assistant over a curated, editable clinic operations knowledge base (TF-IDF retrieval, optional OpenAI answer generation).
-- Patient arrival coordination board: manually record ETA/arrival state, flag late arrivals and show schedule impact.
-- CSV exports, SQLite persistence, synthetic seed data and tests.
-- Clear separation between operational workflow and clinical decisions.
+## Current capabilities
+- Appointment booking, status tracking and dentist/assistant overlap checks.
+- Per-appointment contact details and separate WhatsApp, SMS and email consent flags.
+- Consent-eligible reminder queue with per-channel idempotency keys.
+- Provider adapters for WhatsApp Cloud API, Twilio SMS and SMTP email.
+- Explicit live-delivery kill switch: `DENTALFLOW_SEND_ENABLED=false` by default.
+- Delivery status, provider reference and error tracking.
+- Staff task assignment and completion.
+- Patient ETA / arrival coordination (manual or voluntarily supplied; no background location tracking).
+- RAG assistant over clinic operations SOPs, with TF-IDF retrieval and optional OpenAI answer generation.
+- SQLite persistence, CSV exports and automated tests.
 
 ## Architecture
 ```text
-Streamlit UI
-  |-- Appointments / staff / tasks / arrival board
-  |-- Reminder rules -> notification outbox (demo adapter)
-  |-- Clinic SOP documents -> chunking -> TF-IDF retrieval -> optional LLM
+Streamlit clinic dashboard
+  |-- Booking / staff / task / arrival coordination
+  |-- Contact preferences + per-channel consent
+  |       |
+  |       v
+  |   Reminder rules -> idempotent notification outbox
+  |       |                  |
+  |       |                  v
+  |       |           Provider adapters
+  |       |           WhatsApp Cloud API
+  |       |           Twilio SMS
+  |       |           SMTP email
+  |       v
+  |   Delivery state / provider reference / error
+  |
+  |-- SOP documents -> TF-IDF retrieval -> optional LLM
   |
 SQLite operational store
 ```
@@ -35,26 +49,34 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Optional LLM configuration:
+## Messaging setup
+1. Copy `.env.example` to `.env`.
+2. Configure only the provider you intend to test.
+3. Keep `DENTALFLOW_SEND_ENABLED=false` while testing.
+4. Create a test appointment with a valid destination and record consent only after the patient has explicitly opted in.
+5. Generate the notification queue and inspect recipient, channel and message text.
+6. For a controlled provider test, set `DENTALFLOW_SEND_ENABLED=true`, configure credentials and use a test recipient you control.
+
+Provider variables:
+- WhatsApp Cloud API: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, optional `WHATSAPP_API_VERSION`.
+- Twilio SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`.
+- SMTP: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, optional `SMTP_FROM`.
+
+The app does not send messages merely because credentials exist. Live sending also requires the explicit kill switch and active channel consent. The current UI sends one selected queued notification at a time. Provider-specific templates, delivery webhooks, retry policies and scheduled background dispatch are future work.
+
+## Database migration
+The app performs additive SQLite migrations at startup to add contact preferences and notification delivery fields to existing local databases. New consent values default to false. Existing records are not automatically opted in.
+
+## Tests
 ```bash
-# Copy .env.example to .env and add a key locally.
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4.1-mini
+pytest -q
 ```
-Without a key, the assistant returns retrieved source passages. Never commit secrets.
 
-## Demo data and persistence
-The app creates a local SQLite database at `data/dentalflow_demo.db` and seeds fictional appointments and staff on first run. The database is ignored by Git. Reset the demo by stopping the app and deleting that local database.
-
-## Integrations roadmap
-- SMS/WhatsApp/email provider adapters with consent, opt-out and delivery receipts.
-- Google/Outlook calendar sync and secure patient self-booking portal.
-- Maps/traffic API adapter for travel-time estimates and consent-based arrival sharing.
-- Role-based access control, audit logs, encryption, backups and tenant isolation.
-- FHIR-compatible integration only after privacy, legal and security review.
-
-## Responsible use
-- Appointment reminders must respect communication consent and local regulations.
-- Do not use AI to diagnose, prescribe, prioritise emergencies, or make treatment decisions.
-- Emergency symptoms must be escalated to a qualified clinician or local emergency service using clinic-approved protocols.
-- Real deployment requires a privacy impact assessment, security review, clinical governance, access controls, retention policy and jurisdiction-specific legal review.
+## Privacy, security and clinical governance
+- Use synthetic records only in this portfolio version.
+- Capture and retain consent evidence, timestamps, source and withdrawal history before production deployment; the current prototype stores only channel-level consent flags and is not a complete consent ledger.
+- Respect opt-outs and applicable messaging laws and provider policies.
+- Avoid putting diagnosis, treatment or other sensitive clinical details in reminder messages.
+- Add authentication, role-based access, audit trails, encryption at rest/in transit, secrets management, backups, retention/deletion workflows and monitoring before real patient use.
+- Obtain local legal/privacy review and clinic approval before production use.
+- AI is restricted to operational SOP retrieval. It must not diagnose, prescribe, triage emergencies or make treatment decisions.
