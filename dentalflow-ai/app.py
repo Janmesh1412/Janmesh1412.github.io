@@ -84,6 +84,10 @@ with tabs[0]:
                     st.success("Contact preferences updated."); st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
+        consent_history=rows("SELECT channel,granted,source,recorded_at FROM consent_events WHERE appointment_id=? ORDER BY id DESC",(contact_appt["id"],))
+        if consent_history:
+            st.caption("Communication consent history")
+            st.dataframe(pd.DataFrame(consent_history),use_container_width=True,hide_index=True)
     st.markdown("**Update appointment status**")
     if appointments:
         selected=st.selectbox("Appointment",appointments,format_func=lambda x:f"#{x['id']} · {x['patient_label']} · {x['starts_at']}")
